@@ -7,13 +7,13 @@ publish = false
 
 [dependencies]
 bytemuck = "1"
-lightcraft-engine = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691", default-features = false }
-lightcraft-meta = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691" }
-lightcraft-codecs = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691", default-features = false }
-lightcraft-color = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691" }
-lightcraft-geom = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691" }
-lightcraft-raster = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691" }
-lightcraft-raw = { git = "https://github.com/ilyador/lightcraft", rev = "9e0cfec581d25808bba7fa7da4f339713ad27691" }
+lightcraft-engine = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81", default-features = false }
+lightcraft-meta = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81" }
+lightcraft-codecs = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81", default-features = false }
+lightcraft-color = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81" }
+lightcraft-geom = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81" }
+lightcraft-raster = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81" }
+lightcraft-raw = { git = "https://github.com/ilyador/lightcraft", rev = "c9ce89f5bf5531df37aab4149f57fbb6e286db81" }
 quick-xml = "0.38"
 roxmltree = "0.21"
 serde = { version = "1", features = ["derive"] }

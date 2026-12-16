@@ -5,19 +5,17 @@ and streams an RGBA bitmap into Immich's existing preview pipeline. It writes no
 image files and does not create library assets. Photos without applicable sidecar
 edits remain on Immich's normal preview path.
 
-Lightcraft is a pinned Cargo Git dependency; the Lightcraft app is not required.
-Its public CRS mapper, source loader and CPU pipeline provide the rendering.
-The current [fork pin](https://github.com/ilyador/lightcraft/commit/9e0cfec581d25808bba7fa7da4f339713ad27691)
-is upstream Lightcraft `main` plus three fixes that are not upstream yet: a monochrome
-Lightroom profile develops in B&W, an enhanced DNG develops its enhanced image, and
-an Auto or named white balance keeps the numbers Lightroom saved. A profile's own
-table, curve and parameters are not rendered and are reported as `Look`.
-Appearance calibration belongs in Lightcraft; Lightroom parity remains incomplete.
+The renderer pins [Lightcraft 0.23.0 with Ilyich's fixes](https://github.com/ilyador/lightcraft/commit/c9ce89f5bf5531df37aab4149f57fbb6e286db81)
+and its [craft-raw decoder](https://github.com/ilyador/craft-libs/commit/109ee72b0cff16b4bfee302f4018ee72d38940f5)
+through Cargo. The Lightcraft app is optional. The fixes preserve monochrome
+profiles, select the enhanced image in DNGs, and keep the white balance values
+Lightroom saved for Auto and named presets. The profile's own table, curve
+and other parameters remain unsupported and are reported as `Look`.
 
 ## Build and test
 
-Use Rust 1.95 or newer (Docker and CI use 1.98.0) and `libraw-dev` version 0.21 or
-newer on Debian/Ubuntu:
+Use Rust 1.95 or newer (Docker and CI use 1.98.0), `pkg-config` and
+`libraw-dev` version 0.21 or newer on Debian/Ubuntu.
 
 ```sh
 cargo build --release --locked
@@ -52,7 +50,7 @@ Stdout contains one JSON line (at most 64 KiB), then exactly
 ```json
 {
   "version": 1,
-  "rendererVersion": "immich-sidecar-renderer/0.1.0/adapter/BUILD_HASH/lightcraft/9e0cfec581d25808bba7fa7da4f339713ad27691/libraw/0.21.5-Release",
+  "rendererVersion": "immich-sidecar-renderer/0.1.0/adapter/BUILD_HASH/lightcraft/c9ce89f5bf5531df37aab4149f57fbb6e286db81/libraw/0.21.5-Release",
   "status": "developed",
   "width": 2160,
   "height": 1440,
@@ -75,12 +73,13 @@ last valid cache. Source/XMP fingerprinting and cache publication belong to Immi
 
 The loader uses Lightcraft's native RAW decoding, camera calibration and tone
 preparation. It rejects Lightcraft's embedded-JPEG fallback and instead uses
-LibRaw for unsupported RAW variants, including CR3. A small C++ shim calls
+LibRaw for unsupported RAW variants. A small C++ shim calls
 LibRaw's public API and owns its allocation; no decoder implementation is copied.
 Camera support follows the decoders and file metadata, without camera-model
 branches in this adapter. Only bundled camera profiles are used: the process points
 Lightcraft's user profile directory at a path that cannot exist, so the host's
-profile directories cannot alter previews.
+profile directories cannot alter previews. It also ignores the host's
+`LIGHTCRAFT_LENSFUN_DIR` setting.
 The adapter preserves the calibration returned by Lightcraft's loader; appearance
 corrections belong in that dependency rather than Immich.
 
@@ -107,6 +106,7 @@ Response diagnostics are bounded to fit the protocol header. If names are too
 long or numerous, `AdditionalUnsupportedSettingsOmitted` reports the omission.
 
 Procedural unit/protocol fixtures cover sidecar-only invocation, RAW/native detail,
-external precedence, grayscale, monochrome looks, crop/orientation, sizing without
-upscaling, colorspaces, malformed XML and transparency. They verify the
+enhanced DNG selection and corruption, external precedence, grayscale,
+monochrome looks, deferred settings, crop/orientation, sizing without upscaling,
+colorspaces, malformed XML and transparency. They verify the
 integration contract, not Lightroom appearance parity.

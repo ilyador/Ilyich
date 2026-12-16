@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 const LIGHTCRAFT_REV: &str = match option_env!("IMMICH_LIGHTCRAFT_REV") {
     Some(revision) => revision,
-    None => "9e0cfec581d25808bba7fa7da4f339713ad27691",
+    None => "c9ce89f5bf5531df37aab4149f57fbb6e286db81",
 };
 
 fn version() -> String {
@@ -187,15 +187,15 @@ fn run() -> Result<(), String> {
 }
 
 fn main() {
-    // Previews must not depend on the host: Lightcraft reads user camera profiles from this
-    // directory, or from the user's configuration directory when it is unset. Name one that
-    // cannot exist so only the profiles built into Lightcraft apply.
+    // Keep host camera profiles and external lens databases out of server previews.
+    // Unsetting the camera path alone would let Lightcraft search the user's config.
     // SAFETY: no other thread exists yet; this is the first statement of the process.
     unsafe {
         std::env::set_var(
             "LIGHTCRAFT_CAMERA_PROFILES",
             "/nonexistent/immich-sidecar-renderer/camera-profiles",
-        )
+        );
+        std::env::remove_var("LIGHTCRAFT_LENSFUN_DIR");
     };
     match std::panic::catch_unwind(run) {
         Ok(Ok(())) => {}

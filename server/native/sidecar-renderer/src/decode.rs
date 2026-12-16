@@ -140,6 +140,7 @@ pub fn load(path: &Path) -> Result<Source, String> {
         // New photos remove single outlier photosites by default; a sidecar has no say in it.
         let with = lightcraft_engine::media::RawDecode {
             dcp: None,
+            lens: None,
             outliers: lightcraft_engine::develop::DevelopSettings::default()
                 .detail
                 .nr_outliers,

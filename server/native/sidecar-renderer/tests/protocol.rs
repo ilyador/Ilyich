@@ -268,11 +268,12 @@ fn version_is_fast_and_matches_frame() {
 }
 
 #[test]
-fn metadata_only_and_already_applied_do_not_decode_original() {
+fn metadata_only_deferred_and_already_applied_do_not_decode_original() {
     let dir = tempfile::tempdir().unwrap();
     for attrs in [
         "",
         r#"crs:CameraProfile="Adobe Standard" crs:Look="unsupported""#,
+        r#"crs:Exposure2012="-999999" crs:Temperature="-999999" crs:Tint="-999999""#,
         r#"crs:Exposure2012="2" crs:AlreadyApplied="True""#,
     ] {
         let output = call(&dir, &packet(attrs), &[]);
@@ -378,6 +379,20 @@ fn an_external_color_look_overrides_embedded_monochrome() {
             .iter()
             .any(|p| p[0].abs_diff(p[2]) > 10)
     );
+}
+
+#[test]
+fn crop_without_has_crop_uses_frame_edges_for_missing_bounds() {
+    let dir = fixture(255);
+    let output = call(
+        &dir,
+        &packet(r#"crs:CropLeft="0.25" crs:CropRight="0.75""#),
+        &[],
+    );
+    let (header, _) = frame(&output);
+    assert_eq!(header["status"], "developed");
+    assert_eq!(header["width"], 80);
+    assert_eq!(header["height"], 100);
 }
 
 #[test]
@@ -636,4 +651,63 @@ fn tilted_crop_uses_rotated_corner_dimensions() {
         (header["width"].as_u64(), header["height"].as_u64()),
         (Some(45), Some(89))
     );
+}
+
+#[test]
+fn enhanced_dng_uses_the_larger_image_and_never_falls_back_to_the_retained_raw() {
+    // Append a procedural, double-resolution LinearRaw image to the CFA fixture.
+    let dir = raw_fixture(None);
+    let path = dir.path().join("source.dng");
+    let mut bytes = std::fs::read(&path).unwrap();
+    let count = u16::from_le_bytes([bytes[8], bytes[9]]) as usize;
+    let next = 10 + count * 12;
+    let start = bytes.len() as u32;
+    bytes[next..next + 4].copy_from_slice(&start.to_le_bytes());
+    let mut entries = [
+        (254u16, 4u16, 1u32, 16u32),
+        (256, 4, 1, 96),
+        (257, 4, 1, 64),
+        (258, 3, 3, 0),
+        (259, 3, 1, 1),
+        (262, 3, 1, 34892),
+        (273, 4, 1, 0),
+        (277, 3, 1, 3),
+        (278, 4, 1, 64),
+        (279, 4, 1, 96 * 64 * 6),
+        (50717, 4, 1, 65535),
+    ];
+    let bits = start + 2 + 12 * entries.len() as u32 + 4;
+    bytes.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    for (tag, kind, n, value) in &mut entries {
+        match *tag {
+            258 => *value = bits,
+            273 => *value = bits + 6,
+            _ => {}
+        }
+        bytes.extend_from_slice(&tag.to_le_bytes());
+        bytes.extend_from_slice(&kind.to_le_bytes());
+        bytes.extend_from_slice(&n.to_le_bytes());
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    bytes.extend_from_slice(&0u32.to_le_bytes());
+    bytes.extend_from_slice(&[16, 0, 16, 0, 16, 0]);
+    for _ in 0..96 * 64 {
+        for value in [8000u16, 14000, 28000] {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+    }
+    let xml = packet(r#"crs:Exposure2012="0.5""#);
+    std::fs::write(&path, &bytes).unwrap();
+    let output = call_raw(&dir, &xml, &[]);
+    let (header, _) = frame(&output);
+    assert_eq!(header["nativeWidth"], 96);
+    assert_eq!(header["nativeHeight"], 64);
+
+    // All original pixels remain readable. A damaged enhancement must fail closed.
+    bytes.truncate(bits as usize + 6);
+    std::fs::write(&path, bytes).unwrap();
+    let output = call_raw(&dir, &xml, &[]);
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Enhanced DNG"));
 }
